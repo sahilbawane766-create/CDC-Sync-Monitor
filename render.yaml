@@ -2,22 +2,18 @@ services:
   - type: web
     name: cdc-sync-monitor-api
     runtime: docker
-    plan: 0.5c-512mb
+    plan: free
     region: singapore
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
     numInstances: 1
-    disk:
-      name: cdc-sync-monitor-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
       - key: SQLITE_SOURCE_PATH
-        value: /var/data/cdc_source.db
+        value: /tmp/cdc_source.db
       - key: SQLITE_REPLICA_PATH
-        value: /var/data/cdc_replica.db
+        value: /tmp/cdc_replica.db
       - key: CORS_ORIGINS
         sync: false
