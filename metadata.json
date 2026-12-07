@@ -1,0 +1,6 @@
+{
+  "name": "CDC Sync Monitor",
+  "description": "Full-stack Change-Data-Capture database replication, monitoring, reconciliation, and recovery platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

@@ -1,0 +1,58 @@
+services:
+  postgres-source:
+    image: postgres:16-alpine
+    container_name: cdc_source_db
+    environment:
+      POSTGRES_DB: ${SOURCE_DB_NAME:-cdc_source}
+      POSTGRES_USER: ${SOURCE_DB_USER:-cdc_admin}
+      POSTGRES_PASSWORD: ${SOURCE_DB_PASSWORD:?Set SOURCE_DB_PASSWORD in .env}
+    ports:
+      - "5432:5432"
+    volumes:
+      - source_pg_data:/var/lib/postgresql/data
+      - ./database/source/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - ./database/seed/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${SOURCE_DB_USER:-cdc_admin} -d ${SOURCE_DB_NAME:-cdc_source}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postgres-replica:
+    image: postgres:16-alpine
+    container_name: cdc_replica_db
+    environment:
+      POSTGRES_DB: ${REPLICA_DB_NAME:-cdc_replica}
+      POSTGRES_USER: ${REPLICA_DB_USER:-cdc_replica_user}
+      POSTGRES_PASSWORD: ${REPLICA_DB_PASSWORD:?Set REPLICA_DB_PASSWORD in .env}
+    ports:
+      - "5433:5432"
+    volumes:
+      - replica_pg_data:/var/lib/postgresql/data
+      - ./database/replica/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${REPLICA_DB_USER:-cdc_replica_user} -d ${REPLICA_DB_NAME:-cdc_replica}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: cdc_fastapi_backend
+    depends_on:
+      postgres-source:
+        condition: service_healthy
+      postgres-replica:
+        condition: service_healthy
+    environment:
+      SOURCE_DATABASE_URL: postgresql+psycopg://${SOURCE_DB_USER:-cdc_admin}:${SOURCE_DB_PASSWORD}@postgres-source:5432/${SOURCE_DB_NAME:-cdc_source}
+      REPLICA_DATABASE_URL: postgresql+psycopg://${REPLICA_DB_USER:-cdc_replica_user}:${REPLICA_DB_PASSWORD}@postgres-replica:5432/${REPLICA_DB_NAME:-cdc_replica}
+      CDC_POLL_INTERVAL_MS: ${CDC_POLL_INTERVAL_MS:-400}
+      CDC_BATCH_SIZE: ${CDC_BATCH_SIZE:-50}
+    ports:
+      - "8000:8000"
+
+volumes:
+  source_pg_data:
+  replica_pg_data:
