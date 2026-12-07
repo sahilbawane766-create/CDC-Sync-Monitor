@@ -15,6 +15,31 @@ const __dirname = path.dirname(__filename);
 
 async function startServer() {
   const app = express();
+  const allowedOrigins = new Set(
+    (process.env.CORS_ORIGINS || '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean)
+  );
+
+  app.use((req, res, next) => {
+    const origin = req.get('Origin');
+    if (origin) {
+      res.vary('Origin');
+      if (allowedOrigins.has(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+      }
+    }
+
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(!origin || allowedOrigins.has(origin) ? 204 : 403);
+      return;
+    }
+
+    next();
+  });
   app.use(express.json({ limit: '1mb' }));
 
   const sourcePath = process.env.SQLITE_SOURCE_PATH || path.join(__dirname, 'data', 'cdc_source.db');

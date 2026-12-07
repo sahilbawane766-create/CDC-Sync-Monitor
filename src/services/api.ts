@@ -20,6 +20,8 @@ import type {
 
 let inMemoryAuthToken: string | null = null;
 
+export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || '/api').replace(/\/+$/, '');
+
 export function setAuthToken(token: string | null): void {
   inMemoryAuthToken = token;
 }
@@ -35,7 +37,7 @@ export function extractApiError(err: unknown, fallback = 'Request failed'): stri
 }
 
 const client = axios.create({
-  baseURL: '/api',
+  baseURL: apiBaseUrl,
   timeout: 30000,
 });
 

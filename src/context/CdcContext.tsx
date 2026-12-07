@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { cdcApi, setAuthToken } from '../services/api';
+import { apiBaseUrl, cdcApi, setAuthToken } from '../services/api';
 import type {
   ActivityEntry,
   AuthContextState,
@@ -183,7 +183,7 @@ export function CdcProvider({ children }: { children: React.ReactNode }) {
     }, 3000);
 
     let initialSseHandled = false;
-    const es = new EventSource('/api/stream');
+    const es = new EventSource(`${apiBaseUrl}/stream`);
     es.onopen = () => setSseConnected(true);
     es.onerror = () => setSseConnected(false);
     es.addEventListener('state', () => {
